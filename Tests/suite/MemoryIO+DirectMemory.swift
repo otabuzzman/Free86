@@ -3,7 +3,7 @@ import Testing
 
 @Test("direct memory access")
 func directMemoryAccess() {
-    let memory = MemoryIO<DWord>(defaultBank: DefaultBank<DWord>())
+    let memory = MemoryIO<DWord>(bank: DefaultBank<DWord>())
     let ram = RAMBank<DWord>()
     memory.register(bank: ram, at: 0x0000_0000)
 

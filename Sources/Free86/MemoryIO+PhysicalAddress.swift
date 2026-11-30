@@ -15,7 +15,7 @@ public class IsolatedIO<A: PhysicalAddress> {
 
     public init() { }
 
-    public subscript<T: UnsignedInteger>(address: A) -> T {
+    public subscript<T: FixedWidthInteger & UnsignedInteger>(address: A) -> T {
         get {
             guard let port = mapping[address] else { return .zero }
             return port.rd()
@@ -27,16 +27,16 @@ public class IsolatedIO<A: PhysicalAddress> {
     }
 
     public func register<P: IOPort>(port: P, at address: A) {
-        mapping.updateValue(AnyIOPort(port), forKey: address)
+        mapping.updateValue(AnyIOPort(erasing: port), forKey: address)
     }
 }
 
-/// type-erasing adapter for any type implementing IOPort
+/// type-erasing adapter for any IOPort type
 class AnyIOPort {
     private let _rd: () -> Any
     private let _wr: (Any) -> Void
 
-    init<P: IOPort>(_ port: P) {
+    init<P: IOPort>(erasing port: P) {
         _rd = { port.rd() }
         _wr = { iodata in
             guard let _iodata = iodata as? P.Element else { return }
@@ -44,12 +44,12 @@ class AnyIOPort {
         }
     }
 
-    func rd<T: UnsignedInteger>() -> T {
+    func rd<T: FixedWidthInteger & UnsignedInteger>() -> T {
         guard let iodata = _rd() as? any FixedWidthInteger & UnsignedInteger else { return .zero }
         return T(truncatingIfNeeded: iodata)
     }
 
-    func wr<T: UnsignedInteger>(_ iodata: T) {
+    func wr<T: FixedWidthInteger & UnsignedInteger>(_ iodata: T) {
         _wr(iodata)
     }
 }
@@ -65,8 +65,8 @@ public class MemoryIO<A: PhysicalAddress> {
 
     private var slot: [AnyBank<A>]
 
-    public init<B: MemoryBank>(defaultBank: B) where B.Address == A {
-        slot = [AnyBank<A>](repeating: AnyBank<A>(defaultBank), count: 1024 * 1024)
+    public init<B: MemoryBank>(bank: B) where B.Address == A {
+        slot = [AnyBank<A>](repeating: AnyBank<A>(erasing: bank), count: 1024 * 1024)
     }
 
     public subscript(address: A) -> Byte {
@@ -84,12 +84,12 @@ public class MemoryIO<A: PhysicalAddress> {
 
     public func register<B: MemoryBank>(bank: B, at address: A) where B.Address == A {
         let index = Int(address >> A.bankIndexShift)
-        slot[index] = AnyBank<A>(bank)
+        slot[index] = AnyBank<A>(erasing: bank)
         count += A.bankSize
     }
 }
 
-/// type-erasing adapter for any type implementing MemoryBank
+/// type-erasing adapter for any MemoryBank type
 class AnyBank<A: PhysicalAddress> {
     private let _get: (A) -> Byte
     private let _set: (A, Byte) -> Void
@@ -99,7 +99,7 @@ class AnyBank<A: PhysicalAddress> {
         set(byte) { _set(address, byte) }
     }
 
-    init<B: MemoryBank>(_ bank: B) where B.Address == A {
+    init<B: MemoryBank>(erasing bank: B) where B.Address == A {
         var _bank = bank
         _get = { address in _bank[address] }
         _set = { address, byte in _bank[address] = byte }

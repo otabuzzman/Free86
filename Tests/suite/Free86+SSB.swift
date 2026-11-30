@@ -3,7 +3,7 @@ import Testing
 
 @Test("SSB fields access")
 func free86SegmentsStateBlock() {
-    let memory = MemoryIO<DWord>(defaultBank: DefaultBank<DWord>())
+    let memory = MemoryIO<DWord>(bank: DefaultBank<DWord>())
     for i in 0..<512 {  // 2MB (512 * 4kB)
         memory.register(bank: RAMBank<DWord>(), at: DWord(i * 4096))
     }

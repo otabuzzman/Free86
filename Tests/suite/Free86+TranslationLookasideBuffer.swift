@@ -3,7 +3,7 @@ import Testing
 
 @Test("TLB update/ flush")
 func free86TLBUpdateFlush() {
-    let memory = MemoryIO<DWord>(defaultBank: DefaultBank<DWord>())
+    let memory = MemoryIO<DWord>(bank: DefaultBank<DWord>())
     let ramA = RAMBank<DWord>()
     let ramO = RAMBank<DWord>()
     memory.register(bank: ramA, at: 0x0000_0000)
@@ -89,7 +89,7 @@ func free86TLBUpdateFlush() {
 
 @Test("page translation")
 func free86PageTranslation() {
-    let memory = MemoryIO<DWord>(defaultBank: DefaultBank<DWord>())
+    let memory = MemoryIO<DWord>(bank: DefaultBank<DWord>())
     for i in 0..<512 {  // 2MB (512 * 4kB)
         memory.register(bank: RAMBank<DWord>(), at: DWord(i * 4096))
     }

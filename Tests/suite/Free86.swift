@@ -3,7 +3,7 @@ import Testing
 
 @Test("CR0 setter")
 func free86Cr0Setter() {
-    let memory = MemoryIO<DWord>(defaultBank: DefaultBank<DWord>())
+    let memory = MemoryIO<DWord>(bank: DefaultBank<DWord>())
     let ramA = RAMBank<DWord>()
     let ramO = RAMBank<DWord>()
     memory.register(bank: ramA, at: 0x0000_0000)
@@ -67,7 +67,7 @@ func free86Cr0Setter() {
 
 @Test("CR3 setter")
 func free86Cr3Setter() {
-    let memory = MemoryIO<DWord>(defaultBank: DefaultBank<DWord>())
+    let memory = MemoryIO<DWord>(bank: DefaultBank<DWord>())
     let ramA = RAMBank<DWord>()
     let ramO = RAMBank<DWord>()
     memory.register(bank: ramA, at: 0x0000_0000)
@@ -102,7 +102,7 @@ func free86Cr3Setter() {
 
 @Test("CPL setter")
 func free86CplSetter() {
-    let memory = MemoryIO<DWord>(defaultBank: DefaultBank<DWord>())
+    let memory = MemoryIO<DWord>(bank: DefaultBank<DWord>())
     let ramA = RAMBank<DWord>()
     let ramO = RAMBank<DWord>()
     memory.register(bank: ramA, at: 0x0000_0000)

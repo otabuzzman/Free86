@@ -67,7 +67,7 @@ while true {
 extension MemoryIO<DWord> {
     convenience init(capacity: A) {
         assert(capacity % A(A.bankSize) == 0, "fatal error")
-        self.init(defaultBank: DefaultBank<A>())
+        self.init(bank: DefaultBank<A>())
         for addr in stride(from: 0, to: capacity, by: A.bankSize) {
             self.register(bank: RAMBank<A>(), at: addr)
         }
