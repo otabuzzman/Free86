@@ -12,7 +12,7 @@ for (offset, byte) in data.enumerated() {
     mem[loadAddress + DWord(offset)] = Byte(byte)
 }
 
-let io = IsolatedIO<DWord>()
+let io = SimpleIO<DWord>()
 let cpu = Free86(memory: mem, io: io)
 
 let postPort = PostPort<Byte>()

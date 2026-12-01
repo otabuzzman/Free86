@@ -2,7 +2,7 @@ import Foundation
 import Free86
 
 let mem = MemoryIO<DWord>(capacity: 16 * 1024 * 1024)
-let io = IsolatedIO<DWord>()
+let io = SimpleIO<DWord>()
 
 let cpu = Free86(memory: mem, io: io)
 

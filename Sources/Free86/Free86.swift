@@ -7,7 +7,7 @@ public class Free86 {
     /// NMI in-flight flag
     var nf = false
 
-    let io: IsolatedIO<DWord>?
+    let io: SimpleIO<DWord>?
 
     /// EAX, ECX, EDX, EBX, ESP, EBP, ESI, EDI
     public internal(set) var regs: [GeneralRegister] = .init(repeating: .zero, count: 8)
@@ -344,7 +344,7 @@ public class Free86 {
         /* 0x1f0 */ invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid
     ]
 
-    public init(memory: MemoryIO<DWord>, io: IsolatedIO<DWord>? = nil) {
+    public init(memory: MemoryIO<DWord>, io: SimpleIO<DWord>? = nil) {
         /// RAM configuration check
         let a = memory.ld(from: 0x00000000)
         let o = memory.ld(from: 0x000FFFF0)

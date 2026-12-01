@@ -1,26 +1,14 @@
-/// only byte-type IO ports permitted for memory-mapped IO since memory is also byte-typed
-public class IOBank<A: PhysicalAddress>: MemoryBank {
-    private var mapping: [A: AnyIOPort] = [:]
+public protocol IsolatedIO {
+    associatedtype Address: PhysicalAddress
 
-    public init() { }
+    subscript (address: Address) -> Byte { get set }
 
-    public subscript(address: A) -> Byte {
-        get {
-            guard let port = mapping[address] else { return .zero }
-            return port.rd()
-        }
-        set {
-            guard let port = mapping[address] else { return }
-            port.wr(newValue)
-        }
-    }
-
-    public func register<P: IOPort>(port: P, at address: A) {
-        mapping[address] = AnyIOPort(erasing: port)
-    }
+    func register<P: IOPort>(port: P, at address: Address)
 }
 
-public class IsolatedIO<A: PhysicalAddress> {
+public class SimpleIO<A: PhysicalAddress>: IsolatedIO {
+    public typealias Address = A
+
     private var mapping: [A: AnyIOPort] = [:]
 
     public init() { }
@@ -37,6 +25,30 @@ public class IsolatedIO<A: PhysicalAddress> {
     }
 
     public func register<P: IOPort>(port: P, at address: A) {
+        mapping[address] = AnyIOPort(erasing: port)
+    }
+}
+
+/// only byte-type IO ports permitted for memory-mapped IO since memory is also byte-typed
+public class IOBank<A: PhysicalAddress>: MemoryBank {
+    public typealias Address = A
+
+    private var mapping: [A: AnyIOPort] = [:]
+
+    public init() { }
+
+    public subscript (address: A) -> Byte {
+        get {
+            guard let port = mapping[address] else { return .zero }
+            return port.rd()
+        }
+        set {
+            guard let port = mapping[address] else { return }
+            port.wr(newValue)
+        }
+    }
+
+    public func register<P: IOPort>(port: P, at address: A) where P.Element == Byte {
         mapping[address] = AnyIOPort(erasing: port)
     }
 }
