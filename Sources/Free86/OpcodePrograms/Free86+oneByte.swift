@@ -1823,7 +1823,7 @@ extension Free86 {
             throw Interrupt(.GP, errorCode: 0)
         }
         imm = DWord(fetch8())
-        regs[.EAX].byteL = io?[IO.Address(imm)] ?? 0
+        regs[.EAX].byteL = io?[imm] ?? 0
         return .success(.endOnInterrupt)
     }
     /// 0xe5  IN AX,
@@ -1832,7 +1832,7 @@ extension Free86 {
             throw Interrupt(.GP, errorCode: 0)
         }
         imm = DWord(fetch8())
-        regs[.EAX] = io?[IO.Address(imm)] ?? 0
+        regs[.EAX] = io?[imm] ?? 0
         return .success(.endOnInterrupt)
     }
     /// 0xe6  OUT ,AL
@@ -1841,7 +1841,7 @@ extension Free86 {
             throw Interrupt(.GP, errorCode: 0)
         }
         imm = DWord(fetch8())
-        io?[IO.Address(imm)] = regs[.EAX].byteL
+        io?[imm] = regs[.EAX].byteL
         return .success(.endOnInterrupt)
     }
     /// 0xe7  OUT ,AX
@@ -1850,7 +1850,7 @@ extension Free86 {
             throw Interrupt(.GP, errorCode: 0)
         }
         imm = DWord(fetch8())
-        io?[IO.Address(imm)] = regs[.EAX].lowerHalf
+        io?[imm] = regs[.EAX].lowerHalf
         return .success(.endOnInterrupt)
     }
     /// 0xec  IN AL,DX
@@ -1858,7 +1858,7 @@ extension Free86 {
         if cpl > eflags.iopl {
             throw Interrupt(.GP, errorCode: 0)
         }
-        regs[.EAX].byteL = io?[IO.Address(regs[.EDX].lowerHalf)] ?? 0
+        regs[.EAX].byteL = io?[regs[.EDX].lowerHalf] ?? 0
         return .success(.endOnInterrupt)
     }
     /// 0xed  IN AX,DX
@@ -1866,7 +1866,7 @@ extension Free86 {
         if cpl > eflags.iopl {
             throw Interrupt(.GP, errorCode: 0)
         }
-        regs[.EAX] = io?[IO.Address(regs[.EDX].lowerHalf)] ?? 0
+        regs[.EAX] = io?[regs[.EDX].lowerHalf] ?? 0
         return .success(.endOnInterrupt)
     }
     /// 0xee  OUT DX,AL
@@ -1874,7 +1874,7 @@ extension Free86 {
         if cpl > eflags.iopl {
             throw Interrupt(.GP, errorCode: 0)
         }
-        io?[IO.Address(regs[.EDX].lowerHalf)] = regs[.EAX].byteL
+        io?[regs[.EDX].lowerHalf] = regs[.EAX].byteL
         return .success(.endOnInterrupt)
     }
     /// 0xef  OUT DX,AX
@@ -1882,7 +1882,7 @@ extension Free86 {
         if cpl > eflags.iopl {
             throw Interrupt(.GP, errorCode: 0)
         }
-        io?[IO.Address(regs[.EDX].lowerHalf)] = regs[.EAX].lowerHalf
+        io?[regs[.EDX].lowerHalf] = regs[.EAX].lowerHalf
         return .success(.endOnInterrupt)
     }
     /// 0x27  DAA
