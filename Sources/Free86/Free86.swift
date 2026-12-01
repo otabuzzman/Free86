@@ -1,4 +1,4 @@
-public class Free86<IO: IsolatedIO> where IO.Address == DWord {
+public class Free86<IO: IsolatedIO> where IO.Address == DWord, IO.Element == DWord {
     /// hardware interrupts (pins)
     public let INTR = PinIO<Byte>()
     public let NMI = PinIO<Bool>()

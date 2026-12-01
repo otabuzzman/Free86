@@ -1,16 +1,18 @@
 public protocol IsolatedIO {
     associatedtype Address: PhysicalAddress
-    subscript (address: Address) -> DWord { get set }
+    associatedtype Element: FixedWidthInteger & UnsignedInteger
+    subscript (address: Address) -> Element { get set }
     func register<P: IOPort>(port: P, at address: Address)
 }
-public class SimpleIO<A: PhysicalAddress>: IsolatedIO {
+public class SimpleIO<A: PhysicalAddress, E: FixedWidthInteger & UnsignedInteger>: IsolatedIO {
     public typealias Address = A
+    public typealias Element = E
 
     private var mapping: [A: AnyIOPort] = [:]
 
     public init() { }
 
-    public subscript<T: FixedWidthInteger & UnsignedInteger> (address: A) -> T {
+    public subscript (address: A) -> Element {
         get {
             guard let port = mapping[address] else { return .zero }
             return port.rd()
@@ -98,7 +100,7 @@ public class MemoryIO<A: PhysicalAddress> {
             guard
                 let index = bankIndex(for: address)
             else { return .zero }
-            let offset = A(Int(address & A(A.bankOffsetMask)))
+            let offset = address & A(A.bankOffsetMask)
             guard
                 let bank = slot[index]
             else { return defaultBank[offset] }
@@ -108,7 +110,7 @@ public class MemoryIO<A: PhysicalAddress> {
             guard
                 let index = bankIndex(for: address)
             else { return }
-            let offset = A(Int(address & A(A.bankOffsetMask)))
+            let offset = address & A(A.bankOffsetMask)
             guard
                 let bank = slot[index]
             else { return }

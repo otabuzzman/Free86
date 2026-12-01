@@ -12,8 +12,8 @@ for (offset, byte) in data.enumerated() {
     mem[loadAddress + DWord(offset)] = Byte(byte)
 }
 
-let io = SimpleIO<DWord>()
-let cpu = Free86<SimpleIO<DWord>>(memory: mem, io: io)
+let io = SimpleIO<DWord, DWord>()
+let cpu = Free86<SimpleIO<DWord, DWord>>(memory: mem, io: io)
 
 let postPort = PostPort<Byte>()
 let outPort = OutPort<Byte>()
@@ -89,7 +89,7 @@ class OutPort<T: FixedWidthInteger & UnsignedInteger>: IOPort {
 }
 
 /// returns `count` bytes starting at `linear` address. Stops at memory page boundary.
-func bytes(at linear: LinearAddress, count: Int, _ cpu: Free86<SimpleIO<DWord>>, _ mem: MemoryIO<DWord>) -> (String, Int) {
+func bytes(at linear: LinearAddress, count: Int, _ cpu: Free86<SimpleIO<DWord, DWord>>, _ mem: MemoryIO<DWord>) -> (String, Int) {
     var physical = linear & 0xfffff
     var n = count
     if cpu.cr0.isPagingEnabled {

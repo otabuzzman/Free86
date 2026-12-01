@@ -12,8 +12,8 @@ for (offset, byte) in data.enumerated() {
     mem[loadAddress + DWord(offset)] = Byte(byte)
 }
 
-let io = SimpleIO<DWord>()
-let cpu = Free86<SimpleIO<DWord>>(memory: mem, io: io)
+let io = SimpleIO<DWord, DWord>()
+let cpu = Free86<SimpleIO<DWord, DWord>>(memory: mem, io: io)
 
 let debugPort = DebugPort<Byte>()
 io.register(port: debugPort, at: debugPortAddress)
