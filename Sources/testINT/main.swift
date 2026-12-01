@@ -13,7 +13,7 @@ for (offset, byte) in data.enumerated() {
 }
 
 let io = SimpleIO<DWord>()
-let cpu = Free86(memory: mem, io: io)
+let cpu = Free86<SimpleIO<DWord>>(memory: mem, io: io)
 
 let debugPort = DebugPort<Byte>()
 io.register(port: debugPort, at: debugPortAddress)

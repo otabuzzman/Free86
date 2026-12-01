@@ -4,7 +4,7 @@ import Free86
 let mem = MemoryIO<DWord>(capacity: 16 * 1024 * 1024)
 let io = SimpleIO<DWord>()
 
-let cpu = Free86(memory: mem, io: io)
+let cpu = Free86<SimpleIO<DWord>>(memory: mem, io: io)
 
 let cmos = CMOS()
 let pic = PIC()

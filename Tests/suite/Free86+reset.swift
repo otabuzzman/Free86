@@ -7,7 +7,7 @@ func free86ResetFunction() {
     for i in 0..<512 {  // 2MB (512 * 4kB)
         memory.register(bank: RAMBank<DWord>(), at: DWord(i * 4096))
     }
-    let free86 = Free86(memory: memory)
+    let free86 = Free86<SimpleIO<DWord>>(memory: memory)
 
     #expect(free86.regs.count == 8)
     #expect(free86.eflags == 0x2)

@@ -8,7 +8,7 @@ func free86Cr0Setter() {
     let ramO = RAMBank<DWord>()
     memory.register(bank: ramA, at: 0x0000_0000)
     memory.register(bank: ramO, at: 0x0010_0000 - 4096)  // Free86 memory requirement
-    let free86 = Free86(memory: memory)
+    let free86 = Free86<SimpleIO<DWord>>(memory: memory)
 
     /// populate TLB...
     for i in 0..<512 {
@@ -72,7 +72,7 @@ func free86Cr3Setter() {
     let ramO = RAMBank<DWord>()
     memory.register(bank: ramA, at: 0x0000_0000)
     memory.register(bank: ramO, at: 0x0010_0000 - 4096)  // Free86 memory requirement
-    let free86 = Free86(memory: memory)
+    let free86 = Free86<SimpleIO<DWord>>(memory: memory)
 
     /// populate TLB...
     free86.cr0.setFlag(.PG)
@@ -107,7 +107,7 @@ func free86CplSetter() {
     let ramO = RAMBank<DWord>()
     memory.register(bank: ramA, at: 0x0000_0000)
     memory.register(bank: ramO, at: 0x0010_0000 - 4096)  // Free86 memory requirement
-    let free86 = Free86(memory: memory)
+    let free86 = Free86<SimpleIO<DWord>>(memory: memory)
     #expect(free86.tlbReadonly == free86.tlbReadonlyCplX)
     #expect(free86.tlbWritable == free86.tlbWritableCplX)
 

@@ -1,11 +1,8 @@
 public protocol IsolatedIO {
     associatedtype Address: PhysicalAddress
-
-    subscript (address: Address) -> Byte { get set }
-
+    subscript (address: Address) -> DWord { get set }
     func register<P: IOPort>(port: P, at address: Address)
 }
-
 public class SimpleIO<A: PhysicalAddress>: IsolatedIO {
     public typealias Address = A
 
@@ -13,7 +10,7 @@ public class SimpleIO<A: PhysicalAddress>: IsolatedIO {
 
     public init() { }
 
-    public subscript<T: FixedWidthInteger & UnsignedInteger>(address: A) -> T {
+    public subscript<T: FixedWidthInteger & UnsignedInteger> (address: A) -> T {
         get {
             guard let port = mapping[address] else { return .zero }
             return port.rd()

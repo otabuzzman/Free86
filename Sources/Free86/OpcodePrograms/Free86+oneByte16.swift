@@ -720,7 +720,7 @@ extension Free86 {
             throw Interrupt(.GP, errorCode: 0)
         }
         imm = DWord(fetch8())
-        regs[.EAX].lowerHalf = io?[imm] ?? 0
+        regs[.EAX].lowerHalf = io?[IO.Address(imm)] ?? 0
         return .success(.endOnInterrupt)
     }
     /// 0x1e7  OUT ,AX
@@ -729,7 +729,7 @@ extension Free86 {
             throw Interrupt(.GP, errorCode: 0)
         }
         imm = DWord(fetch8())
-        io?[imm] = regs[.EAX].lowerHalf
+        io?[IO.Address(imm)] = regs[.EAX].lowerHalf
         return .success(.endOnInterrupt)
     }
     /// 0x1ed  IN AX,DX
@@ -737,7 +737,7 @@ extension Free86 {
         if cpl > eflags.iopl {
             throw Interrupt(.GP, errorCode: 0)
         }
-        regs[.EAX].lowerHalf = io?[regs[.EDX].lowerHalf] ?? 0
+        regs[.EAX].lowerHalf = io?[IO.Address(regs[.EDX].lowerHalf)] ?? 0
         return .success(.endOnInterrupt)
     }
     /// 0x1ef  OUT DX,AX
@@ -745,7 +745,7 @@ extension Free86 {
         if cpl > eflags.iopl {
             throw Interrupt(.GP, errorCode: 0)
         }
-        io?[regs[.EDX].lowerHalf] = regs[.EAX].lowerHalf
+        io?[IO.Address(regs[.EDX].lowerHalf)] = regs[.EAX].lowerHalf
         return .success(.endOnInterrupt)
     }
     /// 0x126  ES segment override prefix

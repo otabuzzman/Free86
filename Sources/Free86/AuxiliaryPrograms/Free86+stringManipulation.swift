@@ -11,7 +11,7 @@ extension Free86 {
             if ecx & mask == 0 {
                 return
             }
-            u = io?[edx] ?? 0
+            u = io?[IO.Address(edx)] ?? 0
             lax = segs[.ES].shadow.base &+ (edi & mask)
             try st8WritableCpl3(dword: u)
             regs[.EDI] = (edi & ~mask) | ((edi &+ df << 0) & mask)
@@ -21,7 +21,7 @@ extension Free86 {
                 far = farStart
             }
         } else {
-            u = io?[edx] ?? 0
+            u = io?[IO.Address(edx)] ?? 0
             lax = segs[.ES].shadow.base &+ (edi & mask)
             try st8WritableCpl3(dword: u)
             regs[.EDI] = (edi & ~mask) | ((edi &+ df << 0) & mask)
@@ -42,7 +42,7 @@ extension Free86 {
             }
             lax = segs[sreg].shadow.base &+ (esi & mask)
             u = DWord(try ld8ReadonlyCpl3())
-            io?[edx] = u
+            io?[IO.Address(edx)] = u
             regs[.ESI] = (esi & ~mask) | ((esi &+ df << 0) & mask)
             regs[.ECX] = (ecx & ~mask) | ((ecx &- 1) & mask)
             ecx = regs[.ECX]
@@ -52,7 +52,7 @@ extension Free86 {
         } else {
             lax = segs[sreg].shadow.base &+ (esi & mask)
             u = DWord(try ld8ReadonlyCpl3())
-            io?[edx] = u
+            io?[IO.Address(edx)] = u
             regs[.ESI] = (esi & ~mask) | ((esi &+ df << 0) & mask)
         }
     }
@@ -218,7 +218,7 @@ extension Free86 {
             if ecx & mask == 0 {
                 return
             }
-            u = io?[edx] ?? 0
+            u = io?[IO.Address(edx)] ?? 0
             lax = segs[.ES].shadow.base &+ (edi & mask)
             try st16WritableCpl3(dword: u)
             regs[.EDI] = (edi & ~mask) | ((edi &+ df << 1) & mask)
@@ -228,7 +228,7 @@ extension Free86 {
                 far = farStart
             }
         } else {
-            u = io?[edx] ?? 0
+            u = io?[IO.Address(edx)] ?? 0
             lax = segs[.ES].shadow.base &+ (edi & mask)
             try st16WritableCpl3(dword: u)
             regs[.EDI] = (edi & ~mask) | ((edi &+ df << 1) & mask)
@@ -249,7 +249,7 @@ extension Free86 {
             }
             lax = segs[sreg].shadow.base &+ (esi & mask)
             u = DWord(try ld16ReadonlyCpl3())
-            io?[edx] = u
+            io?[IO.Address(edx)] = u
             regs[.ESI] = (esi & ~mask) | ((esi &+ df << 1) & mask)
             regs[.ECX] = (ecx & ~mask) | ((ecx &- 1) & mask)
             ecx = regs[.ECX]
@@ -259,7 +259,7 @@ extension Free86 {
         } else {
             lax = segs[sreg].shadow.base &+ (esi & mask)
             u = DWord(try ld16ReadonlyCpl3())
-            io?[edx] = u
+            io?[IO.Address(edx)] = u
             regs[.ESI] = (esi & ~mask) | ((esi &+ df << 1) & mask)
         }
     }
@@ -425,7 +425,7 @@ extension Free86 {
             if ecx & mask == 0 {
                 return
             }
-            u = io?[edx] ?? 0
+            u = io?[IO.Address(edx)] ?? 0
             lax = segs[.ES].shadow.base &+ (edi & mask)
             try stWritableCpl3(dword: u)
             regs[.EDI] = (edi & ~mask) | ((edi &+ df << 2) & mask)
@@ -435,7 +435,7 @@ extension Free86 {
                 far = farStart
             }
         } else {
-            u = io?[edx] ?? 0
+            u = io?[IO.Address(edx)] ?? 0
             lax = segs[.ES].shadow.base &+ (edi & mask)
             try stWritableCpl3(dword: u)
             regs[.EDI] = (edi & ~mask) | ((edi &+ df << 2) & mask)
@@ -456,7 +456,7 @@ extension Free86 {
             }
             lax = segs[sreg].shadow.base &+ (esi & mask)
             u = try ldReadonlyCpl3()
-            io?[edx] = u
+            io?[IO.Address(edx)] = u
             regs[.ESI] = (esi & ~mask) | ((esi &+ df << 2) & mask)
             regs[.ECX] = (ecx & ~mask) | ((ecx &- 1) & mask)
             ecx = regs[.ECX]
@@ -466,7 +466,7 @@ extension Free86 {
         } else {
             lax = segs[sreg].shadow.base &+ (esi & mask)
             u = try ldReadonlyCpl3()
-            io?[edx] = u
+            io?[IO.Address(edx)] = u
             regs[.ESI] = (esi & ~mask) | ((esi &+ df << 2) & mask)
         }
     }
