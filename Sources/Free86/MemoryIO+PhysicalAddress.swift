@@ -2,19 +2,21 @@
 public class IOBank<A: PhysicalAddress>: MemoryBank {
     private var mapping: [A: AnyIOPort] = [:]
 
+    public init() { }
+
     public subscript(address: A) -> Byte {
         get {
             guard let port = mapping[address] else { return .zero }
             return port.rd()
         }
-        set(byte) {
+        set {
             guard let port = mapping[address] else { return }
-            port.wr(byte)
+            port.wr(newValue)
         }
     }
 
     public func register<P: IOPort>(port: P, at address: A) {
-        mapping.updateValue(AnyIOPort(erasing: port), forKey: address)
+        mapping[address] = AnyIOPort(erasing: port)
     }
 }
 
@@ -28,37 +30,41 @@ public class IsolatedIO<A: PhysicalAddress> {
             guard let port = mapping[address] else { return .zero }
             return port.rd()
         }
-        set(iodata) {
+        set {
             guard let port = mapping[address] else { return }
-            port.wr(iodata)
+            port.wr(newValue)
         }
     }
 
     public func register<P: IOPort>(port: P, at address: A) {
-        mapping.updateValue(AnyIOPort(erasing: port), forKey: address)
+        mapping[address] = AnyIOPort(erasing: port)
     }
 }
 
 /// type-erasing adapter for any IOPort type
 class AnyIOPort {
-    private let _rd: () -> Any
-    private let _wr: (Any) -> Void
+    private let _rd: () -> UInt64
+    private let _wr: (UInt64) -> Void
 
     init<P: IOPort>(erasing port: P) {
-        _rd = { port.rd() }
-        _wr = { iodata in
-            guard let _iodata = iodata as? P.Element else { return }
-            port.wr(_iodata)
+        _rd = { UInt64(truncatingIfNeeded: port.rd()) }
+        _wr = { value in
+            guard
+                let converted = P.Element(exactly: value)
+            else { return }
+            port.wr(converted)
         }
     }
 
     func rd<T: FixedWidthInteger & UnsignedInteger>() -> T {
-        guard let iodata = _rd() as? any FixedWidthInteger & UnsignedInteger else { return .zero }
-        return T(truncatingIfNeeded: iodata)
+        guard
+            let converted = T(exactly: _rd())
+        else { return .zero }
+        return converted
     }
 
-    func wr<T: FixedWidthInteger & UnsignedInteger>(_ iodata: T) {
-        _wr(iodata)
+    func wr<T: FixedWidthInteger & UnsignedInteger>(_ value: T) {
+        _wr(UInt64(truncatingIfNeeded: value))
     }
 }
 
@@ -71,46 +77,69 @@ public protocol IOPort {
 public class MemoryIO<A: PhysicalAddress> {
     public private(set) var count = 0
 
-    private var slot: [AnyBank<A>]
+    private var slot: [Int: AnyBank<A>] = [:]
+    private let defaultBank: AnyBank<A>
 
     public init<B: MemoryBank>(bank: B) where B.Address == A {
-        slot = [AnyBank<A>](repeating: AnyBank<A>(erasing: bank), count: 1024 * 1024)
+        defaultBank = AnyBank(erasing: bank)
     }
 
     public subscript(address: A) -> Byte {
         get {
-            let index = Int(address >> A.bankIndexShift)
-            let offset = address & A(A.bankOffsetMask)
-            return slot[index][offset]
+            guard
+                let index = bankIndex(for: address)
+            else { return .zero }
+            let offset = A(Int(address & A(A.bankOffsetMask)))
+            guard
+                let bank = slot[index]
+            else { return defaultBank[offset] }
+            return bank[offset]
         }
-        set(byte) {
-            let index = Int(address >> A.bankIndexShift)
-            let offset = address & A(A.bankOffsetMask)
-            slot[index][offset] = byte
+        set {
+            guard
+                let index = bankIndex(for: address)
+            else { return }
+            let offset = A(Int(address & A(A.bankOffsetMask)))
+            guard
+                let bank = slot[index]
+            else { return }
+            bank[offset] = newValue
         }
     }
 
-    public func register<B: MemoryBank>(bank: B, at address: A) where B.Address == A {
-        let index = Int(address >> A.bankIndexShift)
-        slot[index] = AnyBank<A>(erasing: bank)
+    @discardableResult
+    public func register<B: MemoryBank>(bank: B, at address: A) -> Bool where B.Address == A {
+        guard
+            let index = bankIndex(for: address),
+            address & A(A.bankOffsetMask) == .zero
+        else { return false }
+        slot[index] = AnyBank(erasing: bank)
         count += A.bankSize
+        return true
+    }
+
+    private func bankIndex(for address: A) -> Int? {
+        let bankIndex = address >> A.bankIndexShift
+        return Int(exactly: bankIndex)
     }
 }
 
 /// type-erasing adapter for any MemoryBank type
-class AnyBank<A: PhysicalAddress> {
+class AnyBank<A: PhysicalAddress>: MemoryBank {
+    typealias Address = A
+
     private let _get: (A) -> Byte
     private let _set: (A, Byte) -> Void
-
-    subscript(address: A) -> Byte {
-        get { _get(address) }
-        set(byte) { _set(address, byte) }
-    }
 
     init<B: MemoryBank>(erasing bank: B) where B.Address == A {
         var _bank = bank
         _get = { address in _bank[address] }
         _set = { address, byte in _bank[address] = byte }
+    }
+
+    subscript(address: A) -> Byte {
+        get { _get(address) }
+        set { _set(address, newValue) }
     }
 }
 
@@ -120,7 +149,9 @@ public protocol MemoryBank {
 }
 
 public class DefaultBank<A: PhysicalAddress>: MemoryBank {
-    public init() { }
+    public typealias Address = A
+
+    public init() {}
 
     public subscript(address: A) -> Byte {
         get { .zero }
@@ -129,19 +160,23 @@ public class DefaultBank<A: PhysicalAddress>: MemoryBank {
 }
 
 public class RAMBank<A: PhysicalAddress>: MemoryBank {
+    public typealias Address = A
+
     private var bank: [Byte]
 
     public init(fill: Byte = .zero) {
         bank = [Byte](repeating: fill, count: A.bankSize)
     }
-    
+
     public subscript(address: A) -> Byte {
-        get { bank[Int(address) & A.bankOffsetMask] }
-        set(byte) { bank[Int(address) & A.bankOffsetMask] = byte }
+        get { bank[Int(address & A(A.bankOffsetMask))] }
+        set { bank[Int(address & A(A.bankOffsetMask))] = newValue }
     }
 }
 
 public class ROMBank<A: PhysicalAddress>: MemoryBank {
+    public typealias Address = A
+
     private var bank: [Byte]
 
     public init(bytes: [Byte]) {
@@ -151,7 +186,7 @@ public class ROMBank<A: PhysicalAddress>: MemoryBank {
     }
 
     public subscript(address: A) -> Byte {
-        get { bank[Int(address) & A.bankOffsetMask] }
+        get { bank[Int(address & A(A.bankOffsetMask))] }
         set { }
     }
 }
