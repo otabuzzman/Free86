@@ -1,12 +1,20 @@
 /// only byte-type IO ports permitted for memory-mapped IO since memory is also byte-typed
-class IOPortBank<A: PhysicalAddress, P: IOPort>: IsolatedIO<A>, MemoryBank where P.Element == Byte {
-    subscript(address: A) -> Byte {
+public class IOBank<A: PhysicalAddress>: MemoryBank {
+    private var mapping: [A: AnyIOPort] = [:]
+
+    public subscript(address: A) -> Byte {
         get {
-            super[address & A(A.bankOffsetMask)]
+            guard let port = mapping[address] else { return .zero }
+            return port.rd()
         }
         set(byte) {
-            super[address & A(A.bankOffsetMask)] = byte as Byte
+            guard let port = mapping[address] else { return }
+            port.wr(byte)
         }
+    }
+
+    public func register<P: IOPort>(port: P, at address: A) {
+        mapping.updateValue(AnyIOPort(erasing: port), forKey: address)
     }
 }
 
@@ -133,16 +141,16 @@ public class RAMBank<A: PhysicalAddress>: MemoryBank {
     }
 }
 
-class ROMBank<A: PhysicalAddress>: MemoryBank {
+public class ROMBank<A: PhysicalAddress>: MemoryBank {
     private var bank: [Byte]
 
-    init(bytes: [Byte]) {
+    public init(bytes: [Byte]) {
         let count = min(bytes.count, A.bankSize)
         bank = [Byte](repeating: .zero, count: A.bankSize)
         bank.replaceSubrange(0..<count, with: bytes.prefix(count))
     }
 
-    subscript(address: A) -> Byte {
+    public subscript(address: A) -> Byte {
         get { bank[Int(address) & A.bankOffsetMask] }
         set { }
     }
