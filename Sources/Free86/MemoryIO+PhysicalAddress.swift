@@ -153,7 +153,7 @@ public protocol MemoryBank {
 public class DefaultBank<A: PhysicalAddress>: MemoryBank {
     public typealias Address = A
 
-    public init() {}
+    public init() { }
 
     public subscript(address: A) -> Byte {
         get { .zero }
