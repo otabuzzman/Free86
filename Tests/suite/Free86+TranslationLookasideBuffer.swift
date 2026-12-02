@@ -8,7 +8,7 @@ func free86TLBUpdateFlush() {
     let ramO = RAMBank<DWord>()
     memory.register(bank: ramA, at: 0x0000_0000)
     memory.register(bank: ramO, at: 0x0010_0000 - 4096)  // Free86 memory requirement
-    let free86 = Free86(memory: memory)
+    let free86 = Free86<CommonIO<DWord, DWord>>(memory: memory)
     
     /// populate TLB...
     for i in 0..<512 {
@@ -93,7 +93,7 @@ func free86PageTranslation() {
     for i in 0..<512 {  // 2MB (512 * 4kB)
         memory.register(bank: RAMBank<DWord>(), at: DWord(i * 4096))
     }
-    let free86 = Free86(memory: memory)
+    let free86 = Free86<CommonIO<DWord, DWord>>(memory: memory)
 
     /// set up the PD with a single entry at index 0 refering to a PT
     /// which maps 1 MB starting at linear 0 to physical 0x100000

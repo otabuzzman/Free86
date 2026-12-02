@@ -1,64 +1,122 @@
-/// only byte-type IO ports permitted for memory-mapped IO since memory is also byte-typed
-public class IOBank<A: PhysicalAddress>: MemoryBank {
-    private var mapping: [A: AnyIOPort] = [:]
+public class CommonIO<A: PhysicalAddress, E: FixedWidthInteger & UnsignedInteger>: IsolatedIO {
+    public typealias Address = A
+    public typealias Element = E
 
-    public subscript(address: A) -> Byte {
-        get {
-            guard let port = mapping[address] else { return .zero }
-            return port.rd()
-        }
-        set(byte) {
-            guard let port = mapping[address] else { return }
-            port.wr(byte)
-        }
-    }
-
-    public func register<P: IOPort>(port: P, at address: A) {
-        mapping.updateValue(AnyIOPort(erasing: port), forKey: address)
-    }
-}
-
-public class IsolatedIO<A: PhysicalAddress> {
     private var mapping: [A: AnyIOPort] = [:]
 
     public init() { }
 
-    public subscript<T: FixedWidthInteger & UnsignedInteger>(address: A) -> T {
+    public subscript (address: A) -> Element {
         get {
             guard let port = mapping[address] else { return .zero }
             return port.rd()
         }
-        set(iodata) {
+        set {
             guard let port = mapping[address] else { return }
-            port.wr(iodata)
+            port.wr(newValue)
         }
     }
 
     public func register<P: IOPort>(port: P, at address: A) {
-        mapping.updateValue(AnyIOPort(erasing: port), forKey: address)
+        mapping[address] = AnyIOPort(erasing: port)
+    }
+}
+
+public class MemoryIO<A: PhysicalAddress> {
+    public private(set) var count = 0
+
+    private var bank: [AnyMemoryBank<A>]
+
+    public init<B: MemoryBank>(bank: B, capacity: Int = 1024 * 1024) where B.Address == A {
+        self.bank = [AnyMemoryBank<A>](repeating: AnyMemoryBank<A>(erasing: bank), count: capacity)
+    }
+
+    public subscript(address: A) -> Byte {
+        get {
+            guard
+                bank.count * A.bankSize > address
+            else { return .zero }
+            let index = Int(address >> A.bankIndexShift)
+            let offset = address & A(A.bankOffsetMask)
+            return bank[index][offset]
+        }
+        set {
+            guard
+                bank.count * A.bankSize > address
+            else { return }
+            let index = Int(address >> A.bankIndexShift)
+            let offset = address & A(A.bankOffsetMask)
+            bank[index][offset] = newValue
+        }
+    }
+
+    @discardableResult
+    public func register<B: MemoryBank>(bank: B, at address: A) -> Bool where B.Address == A {
+        guard
+            self.bank.count * A.bankSize > address
+        else { return false }
+        let index = Int(address >> A.bankIndexShift)
+        self.bank[index] = AnyMemoryBank<A>(erasing: bank)
+        count += A.bankSize
+        return true
+    }
+}
+
+public protocol IsolatedIO {
+    associatedtype Address: PhysicalAddress
+    associatedtype Element: FixedWidthInteger & UnsignedInteger
+    subscript (address: Address) -> Element { get set }
+    func register<P: IOPort>(port: P, at address: Address)
+}
+
+/// only byte-type IO ports permitted for memory-mapped IO since memory is also byte-typed
+public class IOBank<A: PhysicalAddress>: MemoryBank {
+    public typealias Address = A
+
+    private var mapping: [A: AnyIOPort] = [:]
+
+    public init() { }
+
+    public subscript (address: A) -> Byte {
+        get {
+            guard let port = mapping[address] else { return .zero }
+            return port.rd()
+        }
+        set {
+            guard let port = mapping[address] else { return }
+            port.wr(newValue)
+        }
+    }
+
+    public func register<P: IOPort>(port: P, at address: A) where P.Element == Byte {
+        mapping[address] = AnyIOPort(erasing: port)
     }
 }
 
 /// type-erasing adapter for any IOPort type
 class AnyIOPort {
-    private let _rd: () -> Any
-    private let _wr: (Any) -> Void
+    private let _rd: () -> UInt64
+    private let _wr: (UInt64) -> Void
 
     init<P: IOPort>(erasing port: P) {
-        _rd = { port.rd() }
-        _wr = { iodata in
-            guard let _iodata = iodata as? P.Element else { return }
-            port.wr(_iodata)
+        _rd = { UInt64(truncatingIfNeeded: port.rd()) }
+        _wr = { value in
+            guard
+                let converted = P.Element(exactly: value)
+            else { return }
+            port.wr(converted)
         }
     }
 
     func rd<T: FixedWidthInteger & UnsignedInteger>() -> T {
-        guard let iodata = _rd() as? any FixedWidthInteger & UnsignedInteger else { return .zero }
-        return T(truncatingIfNeeded: iodata)
+        guard
+            let converted = T(exactly: _rd())
+        else { return .zero }
+        return converted
     }
 
-    func wr<T: FixedWidthInteger & UnsignedInteger>(_ iodata: T) {
-        _wr(iodata)
+    func wr<T: FixedWidthInteger & UnsignedInteger>(_ value: T) {
+        _wr(UInt64(truncatingIfNeeded: value))
     }
 }
 
@@ -68,49 +126,22 @@ public protocol IOPort {
     func wr(_ iodata: Element)
 }
 
-public class MemoryIO<A: PhysicalAddress> {
-    public private(set) var count = 0
-
-    private var slot: [AnyBank<A>]
-
-    public init<B: MemoryBank>(bank: B) where B.Address == A {
-        slot = [AnyBank<A>](repeating: AnyBank<A>(erasing: bank), count: 1024 * 1024)
-    }
-
-    public subscript(address: A) -> Byte {
-        get {
-            let index = Int(address >> A.bankIndexShift)
-            let offset = address & A(A.bankOffsetMask)
-            return slot[index][offset]
-        }
-        set(byte) {
-            let index = Int(address >> A.bankIndexShift)
-            let offset = address & A(A.bankOffsetMask)
-            slot[index][offset] = byte
-        }
-    }
-
-    public func register<B: MemoryBank>(bank: B, at address: A) where B.Address == A {
-        let index = Int(address >> A.bankIndexShift)
-        slot[index] = AnyBank<A>(erasing: bank)
-        count += A.bankSize
-    }
-}
-
 /// type-erasing adapter for any MemoryBank type
-class AnyBank<A: PhysicalAddress> {
+class AnyMemoryBank<A: PhysicalAddress>: MemoryBank {
+    typealias Address = A
+
     private let _get: (A) -> Byte
     private let _set: (A, Byte) -> Void
-
-    subscript(address: A) -> Byte {
-        get { _get(address) }
-        set(byte) { _set(address, byte) }
-    }
 
     init<B: MemoryBank>(erasing bank: B) where B.Address == A {
         var _bank = bank
         _get = { address in _bank[address] }
         _set = { address, byte in _bank[address] = byte }
+    }
+
+    subscript(address: A) -> Byte {
+        get { _get(address) }
+        set { _set(address, newValue) }
     }
 }
 
@@ -120,6 +151,8 @@ public protocol MemoryBank {
 }
 
 public class DefaultBank<A: PhysicalAddress>: MemoryBank {
+    public typealias Address = A
+
     public init() { }
 
     public subscript(address: A) -> Byte {
@@ -129,19 +162,23 @@ public class DefaultBank<A: PhysicalAddress>: MemoryBank {
 }
 
 public class RAMBank<A: PhysicalAddress>: MemoryBank {
+    public typealias Address = A
+
     private var bank: [Byte]
 
     public init(fill: Byte = .zero) {
         bank = [Byte](repeating: fill, count: A.bankSize)
     }
-    
+
     public subscript(address: A) -> Byte {
-        get { bank[Int(address) & A.bankOffsetMask] }
-        set(byte) { bank[Int(address) & A.bankOffsetMask] = byte }
+        get { bank[Int(address & A(A.bankOffsetMask))] }
+        set { bank[Int(address & A(A.bankOffsetMask))] = newValue }
     }
 }
 
 public class ROMBank<A: PhysicalAddress>: MemoryBank {
+    public typealias Address = A
+
     private var bank: [Byte]
 
     public init(bytes: [Byte]) {
@@ -151,15 +188,15 @@ public class ROMBank<A: PhysicalAddress>: MemoryBank {
     }
 
     public subscript(address: A) -> Byte {
-        get { bank[Int(address) & A.bankOffsetMask] }
+        get { bank[Int(address & A(A.bankOffsetMask))] }
         set { }
     }
 }
 
 public protocol PhysicalAddress: UnsignedInteger {
     static var bankSize: Int { get }
-    static var bankOffsetMask: Int { get }
     static var bankIndexShift: Int { get }
+    static var bankOffsetMask: Int { get }
 }
 
 extension DWord: PhysicalAddress {
@@ -169,7 +206,7 @@ extension DWord: PhysicalAddress {
 }
 
 extension QWord: PhysicalAddress {
-    public static var bankSize: Int { 0x20000 }  // 128 kB
+    public static var bankSize: Int { 0x20000 }   // 128 kB
     public static var bankIndexShift: Int { 17 }
     public static var bankOffsetMask: Int { 0x1FFFF }
 }

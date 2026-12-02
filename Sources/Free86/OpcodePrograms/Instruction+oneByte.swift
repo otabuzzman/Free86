@@ -1,5 +1,5 @@
 /// one-byte opcode bytes count programs
-extension Instruction {
+extension Free86.Instruction {
     /// 0x26  ES segment override prefix
     /// 0x2e  CS segment override prefix
     /// 0x36  SS segment override prefix

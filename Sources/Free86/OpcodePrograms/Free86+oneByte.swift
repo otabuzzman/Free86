@@ -1841,7 +1841,7 @@ extension Free86 {
             throw Interrupt(.GP, errorCode: 0)
         }
         imm = DWord(fetch8())
-        io?[imm] = Byte(regs[.EAX].byteL)
+        io?[imm] = regs[.EAX].byteL
         return .success(.endOnInterrupt)
     }
     /// 0xe7  OUT ,AX
@@ -1850,7 +1850,7 @@ extension Free86 {
             throw Interrupt(.GP, errorCode: 0)
         }
         imm = DWord(fetch8())
-        io?[imm] = Word(regs[.EAX].lowerHalf)
+        io?[imm] = regs[.EAX].lowerHalf
         return .success(.endOnInterrupt)
     }
     /// 0xec  IN AL,DX
@@ -1874,7 +1874,7 @@ extension Free86 {
         if cpl > eflags.iopl {
             throw Interrupt(.GP, errorCode: 0)
         }
-        io?[regs[.EDX].lowerHalf] = Byte(regs[.EAX].byteL)
+        io?[regs[.EDX].lowerHalf] = regs[.EAX].byteL
         return .success(.endOnInterrupt)
     }
     /// 0xef  OUT DX,AX
@@ -1882,7 +1882,7 @@ extension Free86 {
         if cpl > eflags.iopl {
             throw Interrupt(.GP, errorCode: 0)
         }
-        io?[regs[.EDX].lowerHalf] = Word(regs[.EAX].lowerHalf)
+        io?[regs[.EDX].lowerHalf] = regs[.EAX].lowerHalf
         return .success(.endOnInterrupt)
     }
     /// 0x27  DAA

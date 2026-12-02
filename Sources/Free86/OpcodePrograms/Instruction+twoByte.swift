@@ -1,5 +1,5 @@
 /// two-byte opcode bytes count programs
-extension Instruction {
+extension Free86.Instruction {
     /// 0x00  G6 (SLDT, STR, LLDT, LTR, VERR, VERW, -)
     /// 0x01  G7 (SGDT, SIDT, LGDT, LIDT, SMSW, -, LMSW, -)
     /// 0x02  LAR

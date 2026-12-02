@@ -1,4 +1,4 @@
-public class Free86 {
+public class Free86<IO: IsolatedIO> where IO.Address == DWord, IO.Element == DWord {
     /// hardware interrupts (pins)
     public let INTR = PinIO<Byte>()
     public let NMI = PinIO<Bool>()
@@ -7,7 +7,7 @@ public class Free86 {
     /// NMI in-flight flag
     var nf = false
 
-    let io: IsolatedIO<DWord>?
+    var io: IO?
 
     /// EAX, ECX, EDX, EBX, ESP, EBP, ESI, EDI
     public internal(set) var regs: [GeneralRegister] = .init(repeating: .zero, count: 8)
@@ -344,7 +344,7 @@ public class Free86 {
         /* 0x1f0 */ invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid,  invalid
     ]
 
-    public init(memory: MemoryIO<DWord>, io: IsolatedIO<DWord>? = nil) {
+    public init(memory: MemoryIO<DWord>, io: IO? = nil) {
         /// RAM configuration check
         let a = memory.ld(from: 0x00000000)
         let o = memory.ld(from: 0x000FFFF0)

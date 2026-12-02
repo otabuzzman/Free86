@@ -7,7 +7,7 @@ func free86SegmentsStateBlock() {
     for i in 0..<512 {  // 2MB (512 * 4kB)
         memory.register(bank: RAMBank<DWord>(), at: DWord(i * 4096))
     }
-    let free86 = Free86(memory: memory)
+    let free86 = Free86<CommonIO<DWord, DWord>>(memory: memory)
 
     var cd: SegmentDescriptor = .init(0x0000FFFF, 0, .CodeExOnly, 0)
     var sd: SegmentDescriptor = .init(0x00FFFF00, 0, .CodeExOnly, 0)
