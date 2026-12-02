@@ -2,24 +2,9 @@ public class CommonIO<A: PhysicalAddress, E: FixedWidthInteger & UnsignedInteger
     public typealias Address = A
     public typealias Element = E
 
-    private var mapping: [A: AnyIOPort] = [:]
+    public var mapping: [A: AnyIOPort]
 
-    public init() { }
-
-    public subscript (address: A) -> Element {
-        get {
-            guard let port = mapping[address] else { return .zero }
-            return port.rd()
-        }
-        set {
-            guard let port = mapping[address] else { return }
-            port.wr(newValue)
-        }
-    }
-
-    public func register<P: IOPort>(port: P, at address: A) {
-        mapping[address] = AnyIOPort(erasing: port)
-    }
+    public init() { mapping = [:] }
 }
 
 public class MemoryIO<A: PhysicalAddress> {
@@ -65,8 +50,26 @@ public class MemoryIO<A: PhysicalAddress> {
 public protocol IsolatedIO {
     associatedtype Address: PhysicalAddress
     associatedtype Element: FixedWidthInteger & UnsignedInteger
+    var mapping: [Address: AnyIOPort] { get set }
     subscript (address: Address) -> Element { get set }
-    func register<P: IOPort>(port: P, at address: Address)
+    mutating func register<P: IOPort>(port: P, at address: Address)
+}
+
+extension IsolatedIO {
+    public subscript (address: Address) -> Element {
+        get {
+            guard let port = mapping[address] else { return .zero }
+            return port.rd()
+        }
+        set {
+            guard let port = mapping[address] else { return }
+            port.wr(newValue)
+        }
+    }
+
+    public mutating func register<P: IOPort>(port: P, at address: Address) {
+        mapping[address] = AnyIOPort(erasing: port)
+    }
 }
 
 /// only byte-type IO ports permitted for memory-mapped IO since memory is also byte-typed
