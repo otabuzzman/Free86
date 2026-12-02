@@ -1,11 +1,4 @@
-public protocol IsolatedIO {
-    associatedtype Address: PhysicalAddress
-    associatedtype Element: FixedWidthInteger & UnsignedInteger
-    subscript (address: Address) -> Element { get set }
-    func register<P: IOPort>(port: P, at address: Address)
-}
-
-public class SimpleIO<A: PhysicalAddress, E: FixedWidthInteger & UnsignedInteger>: IsolatedIO {
+public class CommonIO<A: PhysicalAddress, E: FixedWidthInteger & UnsignedInteger>: IsolatedIO {
     public typealias Address = A
     public typealias Element = E
 
@@ -27,6 +20,53 @@ public class SimpleIO<A: PhysicalAddress, E: FixedWidthInteger & UnsignedInteger
     public func register<P: IOPort>(port: P, at address: A) {
         mapping[address] = AnyIOPort(erasing: port)
     }
+}
+
+public class MemoryIO<A: PhysicalAddress> {
+    public private(set) var count = 0
+
+    private var bank: [AnyMemoryBank<A>]
+
+    public init<B: MemoryBank>(bank: B, capacity: Int = 1024 * 1024) where B.Address == A {
+        self.bank = [AnyMemoryBank<A>](repeating: AnyMemoryBank<A>(erasing: bank), count: capacity)
+    }
+
+    public subscript(address: A) -> Byte {
+        get {
+            guard
+                bank.count * A.bankSize > address
+            else { return .zero }
+            let index = Int(address >> A.bankIndexShift)
+            let offset = address & A(A.bankOffsetMask)
+            return bank[index][offset]
+        }
+        set {
+            guard
+                bank.count * A.bankSize > address
+            else { return }
+            let index = Int(address >> A.bankIndexShift)
+            let offset = address & A(A.bankOffsetMask)
+            bank[index][offset] = newValue
+        }
+    }
+
+    @discardableResult
+    public func register<B: MemoryBank>(bank: B, at address: A) -> Bool where B.Address == A {
+        guard
+            self.bank.count * A.bankSize > address
+        else { return false }
+        let index = Int(address >> A.bankIndexShift)
+        self.bank[index] = AnyMemoryBank<A>(erasing: bank)
+        count += A.bankSize
+        return true
+    }
+}
+
+public protocol IsolatedIO {
+    associatedtype Address: PhysicalAddress
+    associatedtype Element: FixedWidthInteger & UnsignedInteger
+    subscript (address: Address) -> Element { get set }
+    func register<P: IOPort>(port: P, at address: Address)
 }
 
 /// only byte-type IO ports permitted for memory-mapped IO since memory is also byte-typed
@@ -86,48 +126,8 @@ public protocol IOPort {
     func wr(_ iodata: Element)
 }
 
-public class MemoryIO<A: PhysicalAddress> {
-    public private(set) var count = 0
-
-    private var bank: [AnyBank<A>]
-
-    public init<B: MemoryBank>(bank: B) where B.Address == A {
-        self.bank = [AnyBank<A>](repeating: AnyBank<A>(erasing: bank), count: 1024 * 1024)
-    }
-
-    public subscript(address: A) -> Byte {
-        get {
-            guard
-                Int(address) & ~A.mask == 0
-            else { return .zero }
-            let index = Int(address >> A.bankIndexShift)
-            let offset = address & A(A.bankOffsetMask)
-            return bank[index][offset]
-        }
-        set {
-            guard
-                Int(address) & ~A.mask == 0
-            else { return }
-            let index = Int(address >> A.bankIndexShift)
-            let offset = address & A(A.bankOffsetMask)
-            bank[index][offset] = newValue
-        }
-    }
-
-    @discardableResult
-    public func register<B: MemoryBank>(bank: B, at address: A) -> Bool where B.Address == A {
-        guard
-            Int(address) & ~A.mask == 0
-        else { return false }
-        let index = Int(address >> A.bankIndexShift)
-        self.bank[index] = AnyBank<A>(erasing: bank)
-        count += A.bankSize
-        return true
-    }
-}
-
 /// type-erasing adapter for any MemoryBank type
-class AnyBank<A: PhysicalAddress>: MemoryBank {
+class AnyMemoryBank<A: PhysicalAddress>: MemoryBank {
     typealias Address = A
 
     private let _get: (A) -> Byte
@@ -194,21 +194,18 @@ public class ROMBank<A: PhysicalAddress>: MemoryBank {
 }
 
 public protocol PhysicalAddress: UnsignedInteger {
-    static var mask: Int { get }
     static var bankSize: Int { get }
     static var bankIndexShift: Int { get }
     static var bankOffsetMask: Int { get }
 }
 
 extension DWord: PhysicalAddress {
-    public static var mask: Int { 0xFFFFFFFF }   // 4 GB
     public static var bankSize: Int { 0x01000 }  // 4 kB
     public static var bankIndexShift: Int { 12 }
     public static var bankOffsetMask: Int { 0x00FFF }
 }
 
 extension QWord: PhysicalAddress {
-    public static var mask: Int { 0x1FFFFFFFFF }  // 128 GB
     public static var bankSize: Int { 0x20000 }   // 128 kB
     public static var bankIndexShift: Int { 17 }
     public static var bankOffsetMask: Int { 0x1FFFF }

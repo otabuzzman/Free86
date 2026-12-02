@@ -2,9 +2,9 @@ import Foundation
 import Free86
 
 let mem = MemoryIO<DWord>(capacity: 16 * 1024 * 1024)
-let io = SimpleIO<DWord, DWord>()
+let io = CommonIO<DWord, DWord>()
 
-let cpu = Free86<SimpleIO<DWord, DWord>>(memory: mem, io: io)
+let cpu = Free86<CommonIO<DWord, DWord>>(memory: mem, io: io)
 
 let cmos = CMOS()
 let pic = PIC()

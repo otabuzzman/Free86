@@ -1,7 +1,7 @@
 import Testing
 @testable import Free86
 
-final class Port<T: FixedWidthInteger & UnsignedInteger>: IOPort {
+final class MirrorPort<T: FixedWidthInteger & UnsignedInteger>: IOPort {
     var buffer: T = 0
 
     func rd() -> T { buffer }
@@ -72,10 +72,10 @@ func readWriteRamRomBanks64() {
 
 @Test("read/ write 8/ 16/ 32 bit isolated IO ports at 32 bit addresses")
 func readWriteIsolatedIoPorts() {
-    let port8 = Port<Byte>()
-    let port16 = Port<Word>()
-    let port = Port<DWord>()
-    let device = SimpleIO<DWord, DWord>()
+    let port8 = MirrorPort<Byte>()
+    let port16 = MirrorPort<Word>()
+    let port = MirrorPort<DWord>()
+    let device = CommonIO<DWord, DWord>()
     device.register(port: port8, at: 43)
     device.register(port: port8, at: DWord(DWord.bankSize - 43))
     device.register(port: port16, at: 15)
@@ -101,10 +101,10 @@ func readWriteIsolatedIoPorts() {
 
 @Test("read/ write 8/ 16/ 32 bit isolated IO ports at 64 bit addresses")
 func readWriteIsolatedIoPorts64() {
-    let port8 = Port<Byte>()
-    let port16 = Port<Word>()
-    let port = Port<DWord>()
-    let device = SimpleIO<QWord, DWord>()
+    let port8 = MirrorPort<Byte>()
+    let port16 = MirrorPort<Word>()
+    let port = MirrorPort<DWord>()
+    let device = CommonIO<QWord, DWord>()
     device.register(port: port8, at: 66)
     device.register(port: port8, at: QWord(QWord.bankSize - 66))
     device.register(port: port16, at: 45)
@@ -130,9 +130,9 @@ func readWriteIsolatedIoPorts64() {
 
 @Test("read/ write multiple 8 bit IO ports bank at 32 bit addresses")
 func readWriteMultipleMemoryMappedIoPorts() {
-    let portA = Port<Byte>()
-    let portB = Port<Byte>()
-    let portC = Port<Byte>()
+    let portA = MirrorPort<Byte>()
+    let portB = MirrorPort<Byte>()
+    let portC = MirrorPort<Byte>()
     let bank = IOBank<DWord>()
     bank.register(port: portA, at: 66)
     bank.register(port: portB, at: 45)
@@ -149,9 +149,9 @@ func readWriteMultipleMemoryMappedIoPorts() {
 
 @Test("read/ write multiple 8 bit IO ports bank at 64 bit addresses")
 func readWriteMultipleMemoryMappedIoPorts64() {
-    let portA = Port<Byte>()
-    let portB = Port<Byte>()
-    let portC = Port<Byte>()
+    let portA = MirrorPort<Byte>()
+    let portB = MirrorPort<Byte>()
+    let portC = MirrorPort<Byte>()
     let bank = IOBank<QWord>()
     bank.register(port: portA, at: 66)
     bank.register(port: portB, at: 45)
@@ -176,9 +176,9 @@ func readWriteRamRomMemoryMappedIoPorts() {
     memory.register(bank: rom, at: 0x0001_0000)
     memory.register(bank: bank, at: 0x0002_0000)
     #expect(memory.count == 3 * DWord.bankSize)
-    let portA = Port<Byte>()
-    let portB = Port<Byte>()
-    let portC = Port<Byte>()
+    let portA = MirrorPort<Byte>()
+    let portB = MirrorPort<Byte>()
+    let portC = MirrorPort<Byte>()
     bank.register(port: portA, at: 0x66)
     bank.register(port: portB, at: 0x45)
     bank.register(port: portC, at: 0x62)
@@ -212,9 +212,9 @@ func readWriteRamRomMemoryMappedIoPorts64() {
     memory.register(bank: ram, at: 0x0000_0000)
     memory.register(bank: rom, at: 0x0100_0000)
     memory.register(bank: bank, at: 0x0200_0000)
-    let portA = Port<Byte>()
-    let portB = Port<Byte>()
-    let portC = Port<Byte>()
+    let portA = MirrorPort<Byte>()
+    let portB = MirrorPort<Byte>()
+    let portC = MirrorPort<Byte>()
     bank.register(port: portA, at: 0x66)
     bank.register(port: portB, at: 0x45)
     bank.register(port: portC, at: 0x62)
