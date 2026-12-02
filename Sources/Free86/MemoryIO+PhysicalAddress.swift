@@ -94,11 +94,11 @@ public class IOBank<A: PhysicalAddress>: MemoryBank {
 }
 
 /// type-erasing adapter for any IOPort type
-class AnyIOPort {
+public class AnyIOPort {
     private let _rd: () -> UInt64
     private let _wr: (UInt64) -> Void
 
-    init<P: IOPort>(erasing port: P) {
+    public init<P: IOPort>(erasing port: P) {
         _rd = { UInt64(truncatingIfNeeded: port.rd()) }
         _wr = { value in
             guard
@@ -108,14 +108,14 @@ class AnyIOPort {
         }
     }
 
-    func rd<T: FixedWidthInteger & UnsignedInteger>() -> T {
+    public func rd<T: FixedWidthInteger & UnsignedInteger>() -> T {
         guard
             let converted = T(exactly: _rd())
         else { return .zero }
         return converted
     }
 
-    func wr<T: FixedWidthInteger & UnsignedInteger>(_ value: T) {
+    public func wr<T: FixedWidthInteger & UnsignedInteger>(_ value: T) {
         _wr(UInt64(truncatingIfNeeded: value))
     }
 }
