@@ -4,6 +4,7 @@ public protocol IsolatedIO {
     subscript (address: Address) -> Element { get set }
     func register<P: IOPort>(port: P, at address: Address)
 }
+
 public class SimpleIO<A: PhysicalAddress, E: FixedWidthInteger & UnsignedInteger>: IsolatedIO {
     public typealias Address = A
     public typealias Element = E
@@ -88,50 +89,40 @@ public protocol IOPort {
 public class MemoryIO<A: PhysicalAddress> {
     public private(set) var count = 0
 
-    private var slot: [Int: AnyBank<A>] = [:]
-    private let defaultBank: AnyBank<A>
+    private var bank: [AnyBank<A>]
 
     public init<B: MemoryBank>(bank: B) where B.Address == A {
-        defaultBank = AnyBank(erasing: bank)
+        self.bank = [AnyBank<A>](repeating: AnyBank<A>(erasing: bank), count: 1024 * 1024)
     }
 
     public subscript(address: A) -> Byte {
         get {
             guard
-                let index = bankIndex(for: address)
+                Int(address) & ~A.mask == 0
             else { return .zero }
+            let index = Int(address >> A.bankIndexShift)
             let offset = address & A(A.bankOffsetMask)
-            guard
-                let bank = slot[index]
-            else { return defaultBank[offset] }
-            return bank[offset]
+            return bank[index][offset]
         }
         set {
             guard
-                let index = bankIndex(for: address)
+                Int(address) & ~A.mask == 0
             else { return }
+            let index = Int(address >> A.bankIndexShift)
             let offset = address & A(A.bankOffsetMask)
-            guard
-                let bank = slot[index]
-            else { return }
-            bank[offset] = newValue
+            bank[index][offset] = newValue
         }
     }
 
     @discardableResult
     public func register<B: MemoryBank>(bank: B, at address: A) -> Bool where B.Address == A {
         guard
-            let index = bankIndex(for: address),
-            address & A(A.bankOffsetMask) == .zero
+            Int(address) & ~A.mask == 0
         else { return false }
-        slot[index] = AnyBank(erasing: bank)
+        let index = Int(address >> A.bankIndexShift)
+        self.bank[index] = AnyBank<A>(erasing: bank)
         count += A.bankSize
         return true
-    }
-
-    private func bankIndex(for address: A) -> Int? {
-        let bankIndex = address >> A.bankIndexShift
-        return Int(exactly: bankIndex)
     }
 }
 
@@ -203,19 +194,22 @@ public class ROMBank<A: PhysicalAddress>: MemoryBank {
 }
 
 public protocol PhysicalAddress: UnsignedInteger {
+    static var mask: Int { get }
     static var bankSize: Int { get }
-    static var bankOffsetMask: Int { get }
     static var bankIndexShift: Int { get }
+    static var bankOffsetMask: Int { get }
 }
 
 extension DWord: PhysicalAddress {
+    public static var mask: Int { 0xFFFFFFFF }   // 4 GB
     public static var bankSize: Int { 0x01000 }  // 4 kB
     public static var bankIndexShift: Int { 12 }
     public static var bankOffsetMask: Int { 0x00FFF }
 }
 
 extension QWord: PhysicalAddress {
-    public static var bankSize: Int { 0x20000 }  // 128 kB
+    public static var mask: Int { 0x1FFFFFFFFF }  // 128 GB
+    public static var bankSize: Int { 0x20000 }   // 128 kB
     public static var bankIndexShift: Int { 17 }
     public static var bankOffsetMask: Int { 0x1FFFF }
 }
