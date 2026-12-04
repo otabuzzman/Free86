@@ -85,11 +85,14 @@ extension Free86 {
                         case .goOnFetching:
                             continue fetchLoop
                         case .endFetchLoop:
+                            cyclesRemaining -= 1
                             break fetchLoop
                         case .endCyclesLoop:
+                            cyclesRemaining -= 1
                             break cyclesLoop
                         case .endOnInterrupt:
-                            if await INTR.pending, eflags.isFlagRaised(.IF) {
+                            cyclesRemaining -= 1
+                            if await INTR.pending, !nf, eflags.isFlagRaised(.IF) {
                                 break cyclesLoop
                             } else {
                                 break fetchLoop
@@ -97,7 +100,6 @@ extension Free86 {
                         }
                     }
                 }
-                cyclesRemaining -= 1
             } while cyclesRemaining > 0
             self.cycles = self.cycles &+ cyclesRequested &- cyclesRemaining
             eip = eip &+ far &- farStart
